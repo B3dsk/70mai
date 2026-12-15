@@ -1,10 +1,13 @@
 @echo off
 setlocal
 set "DAYDRIVE_FILE=%~f0"
-echo B3D DayDrive - kontrolujem aplikaciu...
+set "DD_OFFLINE=0"
+if /i "%~1"=="--offline" set "DD_OFFLINE=1"
+echo B3D DayDrive - START 03 - kontrolujem aplikaciu...
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -Command "$ErrorActionPreference='Stop'; $s=[IO.File]::ReadAllText($env:DAYDRIVE_FILE); & ([scriptblock]::Create(($s -split '###DAYDRIVE###',3)[2]))"
 if errorlevel 1 (
- echo DayDrive sa nepodarilo spustit. Skontroluj internet alebo pouzi ZIP z GitHubu.
+ echo Spustenie zlyhalo. Prenosny ZIP najdes na
+ echo https://github.com/B3dsk/70mai/releases/tag/daydrive-dev
  pause
  exit /b 1
 )
@@ -15,10 +18,6 @@ $ProgressPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 $root=Join-Path $env:LOCALAPPDATA 'B3D\DayDrive\portable'
 [IO.Directory]::CreateDirectory($root) | Out-Null
-$api='https://api.github.com/repos/B3dsk/70mai/actions'
-$headers=@{'User-Agent'='B3D-DayDrive-Launcher'}
-$id=[long]16930672082
-$hash='7e865af5e32d53167c93830fe7b78a2c3a1d2376a8114784c59358f14d77f378'
 function Read-Digest($file) {
     $stream=[IO.File]::OpenRead($file)
     $sha=[Security.Cryptography.SHA256]::Create()
@@ -34,51 +33,82 @@ function Start-DayDrive($dir) {
         if($app.HasExited){throw 'DayDrive sa predcasne ukoncil.'}
         if($app.MainWindowTitle -like 'B3D DayDrive*'){return}
     }
-    throw 'Okno DayDrive sa nezobrazilo do 20 sekund. Skontroluj beziace aplikacie.'
+    Write-Warning 'Proces stale bezi. Nespustam dalsiu kopiu.'
+    exit 1
 }
-$old=Get-ChildItem -LiteralPath $root -Directory | Where-Object {
-    $_.Name -match '^\d+$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'ready.txt')) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'DayDrive.exe'))
-} | Sort-Object {[long]$_.Name} -Descending | Select-Object -First 1
-try {
-    $list=Invoke-RestMethod "$api/artifacts?per_page=30" -Headers $headers -TimeoutSec 5
-    foreach($a in $list.artifacts) {
-        if($a.expired -or $a.workflow_run.head_repository_id -ne 1498346394 -or $a.workflow_run.head_branch -ne 'main' -or $a.name -notlike 'DayDrive-*-DEV-Windows-x64' -or $a.digest -notmatch '^sha256:[a-f0-9]{64}$' -or [long]$a.id -le $id){continue}
-        $run=Invoke-RestMethod "$api/runs/$([long]$a.workflow_run.id)" -Headers $headers -TimeoutSec 5
-        if($run.conclusion -eq 'success' -and $run.path -eq '.github/workflows/windows.yml' -and $run.head_sha -eq $a.workflow_run.head_sha -and $run.head_branch -eq 'main'){
-            $id=[long]$a.id
-            $hash=$a.digest.Substring(7)
-            break
+
+function Test-Package($dir) {
+    if(!(Test-Path -LiteralPath (Join-Path $dir 'DayDrive.exe') -PathType Leaf)){return $false}
+    $inner=Join-Path $dir '_internal'
+    if(!(Test-Path -LiteralPath $inner -PathType Container)){return $false}
+    if(!(Get-ChildItem -LiteralPath $inner -Recurse -Filter 'ffmpeg*.exe' -File | Select-Object -First 1)){return $false}
+    $manifest=Join-Path $dir 'files.json'
+    if(Test-Path -LiteralPath $manifest){
+        $items=Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach($item in $items){
+            $file=Join-Path $dir $item.path
+            if(!(Test-Path -LiteralPath $file -PathType Leaf) -or (Read-Digest $file) -ne $item.hash){return $false}
         }
     }
-} catch {Write-Host 'Kontrola aktualizacii nie je dostupna.'}
-if($old -and [long]$old.Name -ge $id){Start-DayDrive $old.FullName; exit 0}
-$stage=Join-Path $root ([guid]::NewGuid().ToString('N'))
-[IO.Directory]::CreateDirectory($stage) | Out-Null
-try {
-    $zip=Join-Path $stage 'DayDrive.zip'
-    $local=Join-Path (Split-Path -LiteralPath $env:DAYDRIVE_FILE) 'DayDrive-0.1-DEV-Windows-x64.zip'
-    if((Test-Path -LiteralPath $local) -and (Read-Digest $local) -eq $hash) {
-        Copy-Item -LiteralPath $local -Destination $zip
-    } else {
-        Write-Host "Stahujem prenosny balik $id cez nightly.link..."
-        Invoke-WebRequest "https://nightly.link/B3dsk/70mai/actions/artifacts/$id.zip" -UseBasicParsing -TimeoutSec 180 -OutFile $zip
-    }
-    if((Read-Digest $zip) -ne $hash){throw 'Neplatny SHA-256 balika.'}
-    Write-Host 'Kontrola SHA-256 OK. Rozbalujem...'
-    $folder=Join-Path $stage 'app'
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::ExtractToDirectory($zip,$folder)
-    if(!(Test-Path -LiteralPath (Join-Path $folder 'DayDrive.exe')) -or !(Test-Path -LiteralPath (Join-Path $folder '_internal'))){throw 'Neuplny balik.'}
-    $dest=Join-Path $root "$id"
-    if(Test-Path -LiteralPath $dest){[IO.Directory]::Move($dest,(Join-Path $stage 'previous'))}
-    [IO.Directory]::Move($folder,$dest)
-    Start-DayDrive $dest
-    [IO.File]::WriteAllText((Join-Path $dest 'ready.txt'),$hash)
-} catch {
-    if(!$old){throw}
-    Write-Warning $_.Exception.Message
-    Start-DayDrive $old.FullName
-} finally {
-    Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+    return $true
 }
-exit 0
+function Get-Latest {
+    $meta=Invoke-RestMethod 'https://api.github.com/repos/B3dsk/70mai/releases/tags/daydrive-dev' -Headers @{'User-Agent'='DayDrive-03'} -TimeoutSec 8
+    $asset=$meta.assets | Where-Object {$_.name -eq 'DayDrive-Windows-x64.zip' -and $_.state -eq 'uploaded'} | Select-Object -First 1
+    if(!$asset -or $asset.digest -notmatch '^sha256:[a-f0-9]{64}$'){throw 'GitHub neposkytol platny odtlacok ZIP.'}
+    return $asset.digest.Substring(7)
+}
+function Install-DayDrive($digest) {
+    $tmp=Join-Path $root ([guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($tmp) | Out-Null
+    try {
+        $zip=Join-Path $tmp 'package.zip'
+        $local=Join-Path (Split-Path -LiteralPath $env:DAYDRIVE_FILE) 'DayDrive-Windows-x64.zip'
+        if((Test-Path -LiteralPath $local) -and (Read-Digest $local) -eq $digest){
+            Copy-Item -LiteralPath $local -Destination $zip
+        } else {
+            Write-Host 'Stahujem overenu verziu z GitHub Releases...'
+            Invoke-WebRequest 'https://github.com/B3dsk/70mai/releases/download/daydrive-dev/DayDrive-Windows-x64.zip' -UseBasicParsing -TimeoutSec 120 -OutFile $zip
+        }
+        if((Read-Digest $zip) -ne $digest){throw 'ZIP nema ocakavany SHA-256.'}
+        $folder=Join-Path $tmp 'app'
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip,$folder)
+        if(!(Test-Package $folder)){throw 'Neuplny balik.'}
+        $items=Get-ChildItem -LiteralPath $folder -Recurse -File | ForEach-Object {
+            [pscustomobject]@{path=$_.FullName.Substring($folder.Length+1);hash=(Read-Digest $_.FullName)}
+        }
+        $items | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'files.json') -Encoding UTF8
+        $dir=Join-Path $root ('dev-'+[guid]::NewGuid().ToString('N'))
+        [IO.Directory]::Move($folder,$dir)
+        Start-DayDrive $dir
+        [IO.File]::WriteAllText((Join-Path $dir 'ready.txt'),$digest)
+    } finally {Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue}
+}
+$cached=@(Get-ChildItem -LiteralPath $root -Directory | Where-Object {
+    $_.Name -match '^(\d+|dev-[a-f0-9]{32})$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'ready.txt'))
+} | Sort-Object CreationTimeUtc -Descending)
+$digest=$null
+if($env:DD_OFFLINE -ne '1'){
+    try {$digest=Get-Latest} catch {Write-Warning $_.Exception.Message}
+}
+$tried=@{}
+function Try-Cached($item) {
+    $dir=$item.FullName
+    if($tried[$dir]){return}
+    $tried[$dir]=$true
+    try {
+        if(!(Test-Package $dir)){throw 'Poskodena kopia.'}
+        Write-Host 'Spustam lokalnu verziu...'
+        Start-DayDrive $dir
+        exit 0
+    } catch {Write-Warning $_.Exception.Message}
+}
+if($digest){
+    foreach($item in $cached){
+        if((Get-Content -LiteralPath (Join-Path $item.FullName 'ready.txt') -Raw -ErrorAction SilentlyContinue) -eq $digest){Try-Cached $item}
+    }
+    try {Install-DayDrive $digest;exit 0} catch {Write-Warning $_.Exception.Message}
+}
+foreach($item in $cached){Try-Cached $item}
+throw 'Ziadna funkcna lokalna kopia. Pouzi prenosny ZIP alebo skontroluj pripojenie.'
