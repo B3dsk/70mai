@@ -48,8 +48,10 @@ def scan(root, report, events=False):
     card = bool(folders.keys() & {'normal','event','parking','lapse','photo'})
     allowed = ['normal'] + (['event','parking'] if events else [])
     sources = [folders[k] for k in allowed if k in folders] if card else [root]
+    sources = [next((d for d in src.iterdir() if d.is_dir() and d.name.lower() == 'front'), src) for src in sources]
     files = sorted(p for folder in sources for p in folder.rglob('*')
                    if p.suffix.lower() in {'.mp4','.mov','.ts'} and p.is_file()
+                   and not any(x.lower() in {".s_front", ".s_rear", "rear"} for x in p.parts)
                    and not p.stem.lower().startswith('daydrive_'))
     days, skipped = defaultdict(list), []
     for i, p in enumerate(files, 1):
