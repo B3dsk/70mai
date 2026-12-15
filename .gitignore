@@ -1,0 +1,14 @@
+__pycache__/
+build/
+dist/
+*.spec
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.ts
+*.avi
+*.mkv
+*.log
+.env
+.venv/
