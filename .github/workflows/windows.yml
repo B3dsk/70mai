@@ -39,8 +39,44 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
+      - name: Check portable and standalone launchers
+        shell: pwsh
+        run: ./tests/launcher.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: DayDrive-0.1-DEV-Windows-x64
           path: dist/DayDrive/
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: verified-package
+          path: |
+            DayDrive-Windows-x64.zip
+            SPUSTI_DAYDRIVE.cmd
+          if-no-files-found: error
+  publish:
+    needs: portable
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: daydrive-dev-release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-package
+      - name: Publish tested DEV files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA" || exit 0
+          sha256sum DayDrive-Windows-x64.zip SPUSTI_DAYDRIVE.cmd > SHA256SUMS.txt
+          if gh release view daydrive-dev >/dev/null 2>&1; then
+            gh release upload daydrive-dev DayDrive-Windows-x64.zip SPUSTI_DAYDRIVE.cmd SHA256SUMS.txt --clobber
+          else
+            gh release create daydrive-dev --target "$GITHUB_SHA" --prerelease --title "DayDrive DEV • Windows x64" --notes "Samostatný spúšťač alebo prenosný ZIP. Rozbaľ celý ZIP a spusti DayDrive.exe. Vývojové súbory sa aktualizujú po úspešných testoch na hlavnej vetve." DayDrive-Windows-x64.zip SPUSTI_DAYDRIVE.cmd SHA256SUMS.txt
+          fi
