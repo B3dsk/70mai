@@ -13,6 +13,21 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Standalone launcher smoke test
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'Plocha test'
+          New-Item -ItemType Directory $dir
+          Copy-Item SPUSTI_DAYDRIVE.cmd $dir
+          Set-Location $dir
+          foreach ($n in 1,2) {
+            cmd.exe /d /c 'SPUSTI_DAYDRIVE.cmd <nul'
+            if ($LASTEXITCODE -ne 0) { throw 'CMD failure' }
+            $app=Get-Process DayDrive -ErrorAction Stop
+            $app.MainWindowTitle
+            $app.Kill()
+            $app.WaitForExit()
+          }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
