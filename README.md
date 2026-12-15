@@ -4,12 +4,17 @@ Bezplatný neoficiálny časozber pre Windows x64, navrhnutý pre 70mai M310 Plu
 
 ## Spustenie
 
-Ulož [SPUSTI_DAYDRIVE.cmd](https://raw.githubusercontent.com/B3dsk/70mai/main/SPUSTI_DAYDRIVE.cmd) na plochu a otvor ho dvojklikom. Pri prvom spustení načíta verejný balík z GitHub Actions cez nightly.link, overí SHA-256 a rozbalí ho do `%LOCALAPPDATA%\B3D\DayDrive\portable`. Pri ďalších štartoch kontroluje nové úspešné balíky z main a môže použiť lokálnu kópiu. Python ani zdrojové súbory netreba. Spúšťač neposiela videá.
+[SPUSTI_DAYDRIVE.cmd](https://github.com/B3dsk/70mai/releases/download/daydrive-dev/SPUSTI_DAYDRIVE.cmd) ulož samostatne na plochu. Pri prvom štarte potrebuje internet. Verziu START 03 spoznáš podľa textu v okne. Staršie súbory na ploche je potrebné jednorazovo nahradiť. Python netreba.
 
-### Ručné spustenie
+Spúšťač overuje SHA-256 z GitHub Releases. Novú kópiu označí ako použiteľnú až po otvorení okna. Pri chybe aktualizácie skúša uložené verzie v `%LOCALAPPDATA%\B3D\DayDrive\portable`. Pri štarte bez kontroly internetu použi `SPUSTI_DAYDRIVE.cmd --offline`. Záznamy sa neodosielajú.
 
-V [GitHub Actions](https://github.com/B3dsk/70mai/actions) vyber úspešný beh a v časti Artifacts stiahni DayDrive. Na stiahnutie sa prihlás na GitHub. Rozbaľ celý ZIP, ponechaj priečinok _internal pri DayDrive.exe a otvor DayDrive.exe.
+### Prenosná verzia
 
+[DayDrive-Windows-x64.zip](https://github.com/B3dsk/70mai/releases/download/daydrive-dev/DayDrive-Windows-x64.zip) rozbaľ celý do nového priečinka. Otvor DayDrive.exe alebo priložený DAYDRIVE_PORTABLE.cmd. Tento lokálny spúšťač musí zostať pri EXE a priečinku _internal. Je vhodný aj na prvé spustenie bez internetu.
+
+### Kontroly pred vydaním
+
+Vetva main publikuje súbory do priebežného vydania daydrive-dev po úspešných testoch Windows. Overujú otvorenie okna, štart z rozbaleného balíka, inštaláciu zo skúšobného ZIP-u, režim offline, odmietnutie neplatného odtlačku, návrat k uloženej verzii a opravu poškodenej kópie. V testoch výpadkov sa nahrádzajú sieťové volania lokálnymi súbormi.
 
 ## Časozber
 
