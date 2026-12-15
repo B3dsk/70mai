@@ -4,9 +4,12 @@ Bezplatný neoficiálny časozber pre Windows x64, navrhnutý pre 70mai M310 Plu
 
 ## Spustenie
 
+Ulož [SPUSTI_DAYDRIVE.cmd](https://raw.githubusercontent.com/B3dsk/70mai/main/SPUSTI_DAYDRIVE.cmd) na plochu a otvor ho dvojklikom. Pri prvom spustení načíta verejný balík z GitHub Actions cez nightly.link, overí SHA-256 a rozbalí ho do `%LOCALAPPDATA%\B3D\DayDrive\portable`. Pri ďalších štartoch kontroluje nové úspešné balíky z main a môže použiť lokálnu kópiu. Python ani zdrojové súbory netreba. Spúšťač neposiela videá.
+
+### Ručné spustenie
+
 V [GitHub Actions](https://github.com/B3dsk/70mai/actions) vyber úspešný beh a v časti Artifacts stiahni DayDrive. Na stiahnutie sa prihlás na GitHub. Rozbaľ celý ZIP, ponechaj priečinok _internal pri DayDrive.exe a otvor DayDrive.exe.
 
-Zo zdrojového kódu použi Python 3.12 s Tcl/Tk a spusti SPUSTI_DAYDRIVE.cmd. Pri prvom štarte sa cez internet do používateľského prostredia doplní imageio-ffmpeg 0.6.0.
 
 ## Časozber
 
