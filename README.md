@@ -1,4 +1,4 @@
-# B3D DayDrive • 0.1 DEV
+# B3D DayDrive • 0.2 DEV
 
 Bezplatný neoficiálny časozber pre Windows x64, navrhnutý pre 70mai M310 Plus 3K. Videá sa spracúvajú lokálne.
 
@@ -16,10 +16,18 @@ Spúšťač overuje SHA-256 z GitHub Releases. Novú kópiu označí ako použit
 
 Vetva main publikuje súbory do priebežného vydania daydrive-dev po úspešných testoch Windows. Overujú otvorenie okna, štart z rozbaleného balíka, inštaláciu zo skúšobného ZIP-u, režim offline, odmietnutie neplatného odtlačku, návrat k uloženej verzii a opravu poškodenej kópie. V testoch výpadkov sa nahrádzajú sieťové volania lokálnymi súbormi.
 
+## Náhľad a možné kolízie
+
+Vyber jeden deň. Náhľad dňa vytvorí v dočasnom priečinku MP4 s rozlíšením 640 × 360 a otvorí ho v predvolenom prehrávači. Maximálna dĺžka je 10 minút. Čas spracovania závisí od počítača a karty.
+
+Vyhľadať situácie kontroluje načítané klipy pri 6 snímkach za sekundu. Označuje prudké otrasy, rýchle rozbiehanie obrazu do strán a náhle zmeny v strede. Pri načítaní Event zaradí aj stred označených klipov. Nálezy môžu byť chybné a skutočná nehoda môže chýbať. Výber nie je potvrdenie kolízie. Pri výreze sa použije dostupných 10 sekúnd pred aj po udalosti a pridá sa najviac 6 sekúnd deja pri polovičnej rýchlosti s oranžovým pásikom. Výrez je bez zvuku. Zachovaj si originály.
+
+Skryť deň odstráni iba riadok do ďalšieho načítania. Zmazať deň po potvrdení natrvalo odstráni dostupné načítané zdrojové súbory vrátane vybraných udalostí a parkovania. Pri spracovaní a po exporte daného dňa v aktuálnom spustení je vypnuté. Súbory cez polnoc a zmenené súbory preskočí. Náhľad nič nemaže.
+
 ## Časozber
 
 1. Vyber koreň karty, Normal alebo Front. Pri výbere celej karty môžeš vopred pridať Event a Parking. Záznamy udalostí sa môžu prekrývať s jazdou.
-2. Vyber dni a cieľovú dĺžku. Predvolené sú všetky dni a dve minúty na deň. Kratšie záznamy sa nenaťahujú.
+2. Vyber dni a cieľovú dĺžku. Predvolené sú všetky dni a desať minút na deň. Kratšie záznamy sa nenaťahujú.
 3. Klikni na Vytvoriť časozber a vyber miesto v počítači mimo vstupného priečinka. Každý deň dostane vlastný MP4 vo Full HD pri 30 fps bez zvuku. Existujúce výstupy sa zachovajú.
 
 Čas začiatku určuje názov v tvare NOYYYYMMDD-HHMMSS-000001F.MP4. Čas kamery musí byť správny. Trvanie číta FFmpeg. Pri polnoci rozdelíme klip na denné úseky iba pri exporte. Originály zostávajú na karte. Prestávky medzi jazdami sa vynechajú. Výstup je zrýchlený prehľad a môže vynechať krátke udalosti.
@@ -28,4 +36,4 @@ Pri výbere karty sa vynecháva Photo, Lapse, zadná kamera a skryté náhľady 
 
 ## Vývoj
 
-Použi Python 3.12 a imageio-ffmpeg 0.6.0 alebo systémový FFmpeg s libx264. Testy spustíš cez `python test_drive.py`. FFmpeg je samostatný projekt s vlastnými [licenčnými podmienkami](https://ffmpeg.org/legal.html).
+Použi Python 3.12, numpy 2.3.5 a imageio-ffmpeg 0.6.0 alebo systémový FFmpeg s libx264. Testy spustíš cez `python test_drive.py`. FFmpeg je samostatný projekt s vlastnými [licenčnými podmienkami](https://ffmpeg.org/legal.html).
