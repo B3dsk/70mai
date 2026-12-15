@@ -6,8 +6,11 @@ class TestDay(unittest.TestCase):
     def test_midnight(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            folder = root / 'Normal'
-            folder.mkdir()
+            folder = root / 'Normal' / 'Front'
+            folder.mkdir(parents=True)
+            hidden = folder.parent / '.s_Front'
+            hidden.mkdir()
+            (hidden/'NO20261214-235959-000001F.MP4').touch()
             path = folder / 'NO20261214-235959-000001F.MP4'
             sp.run(BASE + ['-v','error','-f','lavfi','-i','color=red:s=320x180:r=30:d=1',
                    '-f','lavfi','-i','color=blue:s=320x180:r=30:d=1',
