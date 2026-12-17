@@ -20,7 +20,7 @@ jobs:
       - run: python test_drive.py
       - run: python test_features.py
       - run: python test_windows.py
-      - run: python -m PyInstaller --onedir --windowed --name DayDrive --collect-all imageio_ffmpeg app.py
+      - run: python -m PyInstaller --onedir --windowed --name DayDrive --icon assets/daydrive.ico --add-data "assets:assets" --collect-all imageio_ffmpeg app.py
       - name: Check portable app
         shell: pwsh
         run: |
@@ -82,3 +82,4 @@ jobs:
           else
             gh release create daydrive-dev --target "$GITHUB_SHA" --prerelease --title "DayDrive DEV • Windows x64" --notes "Samostatný spúšťač alebo prenosný ZIP. Rozbaľ celý ZIP a spusti DayDrive.exe. Vývojové súbory sa aktualizujú po úspešných testoch na hlavnej vetve." DayDrive-Windows-x64.zip SPUSTI_DAYDRIVE.cmd SHA256SUMS.txt
           fi
+

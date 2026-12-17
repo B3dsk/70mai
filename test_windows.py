@@ -7,6 +7,7 @@ class DesktopTest(unittest.TestCase):
         app=DayDrive()
         try:
             app.update()
+            self.assertEqual((app.logo.width(), app.logo.height()), (48, 48))
             from pathlib import Path
             from datetime import datetime
             app.source=Path.cwd()

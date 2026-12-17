@@ -37,8 +37,17 @@ class DayDrive(tk.Tk):
         self.records={}
         self.output = None
         self.protocol('WM_DELETE_WINDOW',self.close)
+        assets = Path(__file__).resolve().parent / 'assets'
+        self.logo = tk.PhotoImage(file=str(assets / 'daydrive.png'))
+        if self.tk.call('tk', 'windowingsystem') == 'win32':
+            self.iconbitmap(default=str(assets / 'daydrive.ico'))
+        else:
+            self.iconphoto(True, self.logo)
+
         banner = tk.Frame(self,bg='#102b40',padx=24,pady=14)
         banner.pack(fill='x')
+        tk.Label(banner, image=self.logo, bg='#102b40', bd=0, highlightthickness=0).pack(
+            side='left', padx=(0, 12))
         tk.Label(banner,text='DayDrive',font=('Segoe UI',22,'bold'),bg='#102b40',fg='white').pack(side='left')
         tk.Label(banner,text='B3D    /    70mai     •     DEV  0.2',bg='#102b40',fg='#85e5d4').pack(side='right')
         def line():
