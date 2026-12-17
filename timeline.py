@@ -1,5 +1,5 @@
 """Session-only selections. All times are milliseconds from the start of the file."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 import queue
@@ -84,6 +84,8 @@ class Timeline(tk.Toplevel):
                                 round((offset+length)*1000)) for _,p,offset,length in self.parts]
         self.whole = Day(self.parts,self.sources)
         self.stream = None
+        self.range_playing = False
+        self.resume_range = None
         self.results = queue.Queue()
         self.pending = None
         self.loading = self.busy = False
@@ -126,6 +128,7 @@ class Timeline(tk.Toplevel):
             ttk.Label(fields,text=label).pack(side='left',padx=6)
             entry = ttk.Entry(fields,width=15)
             entry.pack(side='left')
+            entry.bind('<KeyPress>',self.clear_saved_selection)
             entry.bind('<Return>',lambda e,n=i:self.apply(n))
             self.entries.append(entry)
         self.duration = ttk.Label(fields)
@@ -143,10 +146,12 @@ class Timeline(tk.Toplevel):
         self.info.pack(anchor='w',pady=6)
         row = ttk.Frame(right)
         row.pack(fill='x')
-        for label, fn in [('Prehrať',lambda:self.output(False)),('Export MP4',lambda:self.output(True)),
+        self.range_button=ttk.Button(row,text='Prehrať',command=self.play_range,style='Go.TButton')
+        self.range_button.pack(side='left',expand=True)
+        for label, fn in [('Export MP4',lambda:self.output(True)),
                           ('Odobrať',self.remove)]:
             ttk.Button(row,text=label,command=fn).pack(side='left',expand=True)
-        self.status = ttk.Label(right,wraplength=310,text='Vyber video a pridaj úsek.')
+        self.status = ttk.Label(right,wraplength=310,text='Prehrať spustí úsek medzi žltými značkami.')
         self.status.pack(anchor='w',pady=6)
         self.exit = ttk.Button(right,text='Zavrieť',command=self.close)
         self.exit.pack(fill='x')
@@ -192,6 +197,7 @@ class Timeline(tk.Toplevel):
 
     def seek(self,ms):
         self.pause()
+        self.resume_range=None
         self.generation+=1
         clip,local=self.cursor(min(self.hi-1,max(self.lo,ms)))
         self.pending=(self.generation,clip,local)
@@ -200,21 +206,79 @@ class Timeline(tk.Toplevel):
         if self.stream is not None:
             self.stream.set()
             self.stream=None
+            if self.range_playing:
+                self.resume_range=(self.segment(),self.ms)
+            self.range_playing=False
+            self.range_button.configure(text='Prehrať')
             self.play.configure(text='Náhľad dňa' if self.daily else 'Prehrať video')
 
     def toggle(self):
         if self.stream is not None:
             self.pause()
             return
+        self.resume_range=None
         if self.hi-self.ms<100:
             self.ms=self.lo
         if self.daily:
             selection=self.whole.cut(self.ms,self.hi)
         else:
             clip,_,_=self.locate(self.ms)
-            from dataclasses import replace
             selection=DayCut(self.ms,self.hi,(replace(clip,start=self.ms),))
         speed=max(1,(self.hi-self.lo)/600000) if self.speed.get()=='Auto' else int(self.speed.get()[:-1])
+        self.start_stream(selection,speed,False)
+
+    def play_range(self):
+        if self.busy:
+            return
+        if self.range_playing:
+            self.pause()
+            self.status.configure(text='Pozastavené. Prehrať pokračuje v úseku.')
+            return
+        self.pause()
+        sel=self.listing.curselection()
+        if sel:
+            saved=self.clips[sel[0]]
+            if saved.day!=self.day or saved.root!=self.app.source:
+                self.output(False)
+                return
+            if isinstance(saved,DayCut):
+                index=0
+                if saved.end>self.whole.length or self.whole.cut(saved.start,saved.end)!=saved:
+                    self.output(False)
+                    return
+            else:
+                index=next((i for i,c in enumerate(self.sources,1)
+                            if c.path==saved.path and c.fingerprint==saved.fingerprint),None)
+                if index is None:
+                    self.output(False)
+                    return
+            if self.files.current()!=index or self.times!=[saved.start,saved.end]:
+                self.files.current(index)
+                self.select()
+                self.times=[saved.start,saved.end]
+                self.draw(0)
+                self.listing.selection_set(sel[0])
+                self.details()
+        elif any(field.get()!=clock(ms) for field,ms in zip(self.entries,self.times)):
+            if not self.apply():
+                return
+        clip=self.segment()
+        start=clip.start
+        if self.resume_range and self.resume_range[0]==clip:
+            pos=self.resume_range[1]
+            if start<=pos<clip.end-100:
+                start=pos
+        self.resume_range=None
+        selection=(self.whole.cut(start,clip.end) if self.daily else
+                   DayCut(start,clip.end,(replace(clip,start=start),)))
+        speed=1 if self.speed.get()=='Auto' else int(self.speed.get()[:-1])
+        self.cursor(start)
+        self.start_stream(selection,speed,True)
+
+    def start_stream(self,selection,speed,is_range):
+        self.range_playing=is_range
+        if is_range:
+            self.range_button.configure(text='Pauza')
         self.generation+=1
         self.pending=None
         self.stream=threading.Event()
@@ -242,7 +306,13 @@ class Timeline(tk.Toplevel):
         finally:
             frames.close()
 
+    def clear_saved_selection(self,event=None):
+        self.listing.selection_clear(0,'end')
+        self.info.configure(text='')
+        self.resume_range=None
+
     def draw(self,index):
+        self.clear_saved_selection()
         for entry,ms in zip(self.entries,self.times):
             entry.delete(0,'end')
             entry.insert(0,clock(ms))
@@ -311,6 +381,9 @@ class Timeline(tk.Toplevel):
         self.details()
 
     def details(self,event=None):
+        if event is not None:
+            self.pause()
+            self.resume_range=None
         sel=self.listing.curselection()
         clip=self.clips[sel[0]] if sel else None
         if isinstance(clip,DayCut):
@@ -388,9 +461,12 @@ class Timeline(tk.Toplevel):
                 ack.set()
             elif kind=='ended':
                 if key is self.stream:
+                    was_range=self.range_playing
                     self.pause()
+                    self.resume_range=None
                     self.status.configure(text=result)
-                    self.seek(self.lo)
+                    if not was_range:
+                        self.seek(self.lo)
             elif kind=='frame':
                 self.loading=False
                 if key!=self.generation:

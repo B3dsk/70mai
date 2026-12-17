@@ -16,7 +16,7 @@ from timeline import Timeline
 class DayDrive(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('B3D DayDrive   •   70mai   /   0.4 DEV')
+        self.title('B3D DayDrive   •   70mai   /   0.4.1 DEV')
         self.geometry('960x660')
         self.minsize(890,610)
         self.configure(bg='#eef3f6')
@@ -57,7 +57,7 @@ class DayDrive(tk.Tk):
         tk.Label(banner, image=self.logo, bg='#102b40', bd=0, highlightthickness=0).pack(
             side='left', padx=(0, 12))
         tk.Label(banner,text='DayDrive',font=('Segoe UI',22,'bold'),bg='#102b40',fg='white').pack(side='left')
-        tk.Label(banner,text='B3D    /    70mai     •     DEV  0.4',bg='#102b40',fg='#85e5d4').pack(side='right')
+        tk.Label(banner,text='B3D    /    70mai     •     DEV  0.4.1',bg='#102b40',fg='#85e5d4').pack(side='right')
         def line():
             f = tk.Frame(self,bg='#eef3f6')
             f.pack(fill='x',padx=22,pady=9)

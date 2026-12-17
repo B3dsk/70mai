@@ -9,6 +9,17 @@ from timeline import Segment, clock
 
 
 class ClipTest(unittest.TestCase):
+    def test_screenshot_range(self):
+        from dayview import Day
+        from datetime import datetime
+        parts=[(datetime(2026,12,15),Path(str(i)),0,60) for i in range(115)]
+        clips=[Segment(Path('.'),'day',p,(),0,60000) for _,p,_,_ in parts]
+        selection=Day(parts,clips).cut(3781693,4687575)
+        self.assertEqual(len(selection.pieces),16)
+        self.assertEqual(selection.pieces[0].start,1693)
+        self.assertEqual(selection.pieces[-1].end,7575)
+        self.assertEqual(sum(p.end-p.start for p in selection.pieces),905882)
+
     def test_range(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

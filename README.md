@@ -1,4 +1,4 @@
-# B3D DayDrive • 0.4 DEV
+# B3D DayDrive • 0.4.1 DEV
 
 Bezplatný neoficiálny časozber pre Windows x64, navrhnutý pre 70mai M310 Plus 3K. Videá sa spracúvajú lokálne.
 
@@ -20,7 +20,7 @@ Vetva main publikuje súbory do priebežného vydania daydrive-dev po úspešný
 
 Vyber jeden deň a klikni na **Časová os**. Predvolene sa otvorí **Celý deň**. Tlačidlo **Náhľad dňa** prehráva videá za sebou bez zvuku a bez čakania počas prestávok medzi jazdami. Auto cieli na približne desať minút pri dlhých záznamoch. Rýchlosť závisí aj od čítania karty a dekódovania. Klikni na os pre presun bez zmeny výrezu. Pri prehrávaní vidíš pozíciu na osi aj čas podľa názvu súboru. V zozname nad náhľadom môžeš vybrať aj jednotlivé video. Potiahni ľavú a pravú značku alebo uprav časy od začiatku záznamov dňa (pri jednom videu od začiatku súboru) v tvare HH:MM:SS.mmm. Náhľad ukazuje snímku pri upravovanej hranici.
 
-**Pridať úsek** uloží odkaz na originál a časový rozsah iba do ukončenia aplikácie. Karta musí zostať dostupná. Dvojklik alebo **Prehrať** otvorí dočasný výrez v predvolenom prehrávači. **Export MP4** uloží vybraný úsek aj so zvukom, ak je vo videu, mimo zdrojového priečinka. Pri výreze cez viac súborov sa obraz zjednotí na Full HD 30 fps a zvukové medzery sa doplnia tichom. Na dočasné súbory potrebuješ voľné miesto v cieľovom priečinku. Hranice videa závisia od snímkovej frekvencie. **Odobrať** odstráni len položku zo zoznamu.
+**Pridať úsek** uloží odkaz na originál a časový rozsah iba do ukončenia aplikácie. Karta musí zostať dostupná. **Prehrať** spustí v editore označený rozsah aj bez pridania do zoznamu. Začne pri ľavej značke a skončí pri pravej. Auto tu znamená 1× bez zvuku. Po pauze môžeš pokračovať. Posun žltých značiek zruší výber položky v zozname. Dvojklik na uložený úsek otvorí dočasný výrez v predvolenom prehrávači, rovnako ako prehratie položky z iného dňa. **Export MP4** uloží vybraný úsek aj so zvukom, ak je vo videu, mimo zdrojového priečinka. Pri výreze cez viac súborov sa obraz zjednotí na Full HD 30 fps a zvukové medzery sa doplnia tichom. Na dočasné súbory potrebuješ voľné miesto v cieľovom priečinku. Hranice videa závisia od snímkovej frekvencie. **Odobrať** odstráni len položku zo zoznamu.
 
 ## Náhľad a možné kolízie
 

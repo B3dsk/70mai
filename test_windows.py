@@ -56,6 +56,20 @@ class DesktopTest(unittest.TestCase):
                 editor.release(SimpleNamespace(x=136))
                 editor.press(SimpleNamespace(x=496))
                 editor.release(SimpleNamespace(x=376))
+                self.assertFalse(editor.listing.curselection())
+                with patch.object(editor,'stream_video') as stream, patch('timeline.threading.Thread') as thread:
+                    editor.range_button.invoke()
+                    selection,speed,stop=thread.call_args.kwargs['args']
+                    self.assertEqual((selection.start,selection.end,speed),(15000,45000,1))
+                    self.assertEqual(editor.ms,15000)
+                    self.assertEqual(app.segments,[])
+                    editor.cursor(23000)
+                    editor.range_button.invoke()
+                    self.assertTrue(stop.is_set())
+                    editor.range_button.invoke()
+                    resumed,_,_=thread.call_args.kwargs['args']
+                    self.assertEqual((resumed.start,resumed.end),(23000,45000))
+                    editor.pause()
                 editor.add()
                 self.assertEqual(len(app.segments),1)
                 self.assertEqual((app.segments[0].start,app.segments[0].end),(15000,45000))
@@ -65,6 +79,7 @@ class DesktopTest(unittest.TestCase):
                 editor.files.current(1)
                 editor.select()
                 self.assertFalse(editor.daily)
+                editor.listing.selection_set(0)
                 editor.remove()
                 self.assertEqual(app.segments,[])
                 editor.close()
