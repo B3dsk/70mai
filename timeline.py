@@ -10,6 +10,7 @@ from tkinter import ttk, filedialog, messagebox
 import uuid
 
 from day_delete import identity
+from dayview import Day, DayCut, preview_frames
 from drive import BASE, OPTS, probe
 
 
@@ -79,6 +80,10 @@ class Timeline(tk.Toplevel):
         self.transient(app)
         self.protocol('WM_DELETE_WINDOW', self.close)
         self.parts = app.days[day]
+        self.sources = [Segment(app.source,day,p,app.records.get(p),round(offset*1000),
+                                round((offset+length)*1000)) for _,p,offset,length in self.parts]
+        self.whole = Day(self.parts,self.sources)
+        self.stream = None
         self.results = queue.Queue()
         self.pending = None
         self.loading = self.busy = False
@@ -91,6 +96,7 @@ class Timeline(tk.Toplevel):
         right = ttk.Frame(self, padding=12)
         right.pack(side='right',fill='both',expand=True)
         self.files = ttk.Combobox(left, state='readonly', width=52, values=[
+            f'Celý deň   •   {len(self.parts)} videí   •   {clock(self.whole.length)}']+[
             f'{at:%H:%M:%S}   •   {p.name}' for at,p,_,_ in self.parts])
         self.files.pack(fill='x',pady=(0,8))
         self.files.bind('<<ComboboxSelected>>', self.select)
@@ -101,6 +107,18 @@ class Timeline(tk.Toplevel):
         self.track.bind('<Button-1>', self.press)
         self.track.bind('<B1-Motion>', self.move)
         self.track.bind('<ButtonRelease-1>', self.release)
+        controls = ttk.Frame(left)
+        controls.pack(fill='x',pady=4)
+        self.play = ttk.Button(controls,text='Náhľad dňa',command=self.toggle)
+        self.play.pack(side='left')
+        self.speed = ttk.Combobox(controls,state='readonly',width=7,values=['Auto','1×','2×','4×','10×','20×'])
+        self.speed.current(0)
+        self.speed.pack(side='left',padx=6)
+        self.speed.bind('<<ComboboxSelected>>',lambda e:self.pause())
+        self.position = ttk.Label(controls)
+        self.position.pack(side='right')
+        self.source_label = ttk.Label(left)
+        self.source_label.pack(anchor='w')
         fields = ttk.Frame(left)
         fields.pack(fill='x',pady=8)
         self.entries = []
@@ -112,7 +130,7 @@ class Timeline(tk.Toplevel):
             self.entries.append(entry)
         self.duration = ttk.Label(fields)
         self.duration.pack(side='right')
-        ttk.Label(left,text='Potiahni krajné značky alebo zadaj čas HH:MM:SS.mmm a stlač Enter.').pack()
+        ttk.Label(left,text='Kliknutím prechádzaš video. Žlté značky určujú úsek. Auto ≈ 10 min bez zvuku.').pack()
         ttk.Button(left,text='+ Pridať úsek',style='Go.TButton',command=self.add).pack(fill='x',pady=8)
         ttk.Label(right,text='Moje úseky',font=('Segoe UI',14,'bold')).pack(anchor='w')
         ttk.Label(right,text='Zoznam platí do ukončenia DayDrive.').pack(anchor='w',pady=5)
@@ -140,15 +158,89 @@ class Timeline(tk.Toplevel):
         self.timer = self.after(40,self.poll)
 
     def select(self,event=None):
-        _,path,offset,length = self.parts[self.files.current()]
-        self.lo, self.hi = round(offset*1000), round((offset+length)*1000)
+        self.pause()
+        i=self.files.current()
+        self.daily=i==0
+        self.play.configure(text='Náhľad dňa' if self.daily else 'Prehrať video')
+        self.lo,self.hi=(0,self.whole.length) if self.daily else (self.sources[i-1].start,self.sources[i-1].end)
         self.times = [self.lo,self.hi]
         self.screen.delete('all')
         self.draw(0)
 
     def segment(self):
-        path = self.parts[self.files.current()][1]
+        if self.daily:
+            return self.whole.cut(*self.times)
+        path = self.parts[self.files.current()-1][1]
         return Segment(self.app.source,self.day,path,self.app.records.get(path),*self.times)
+
+    def locate(self,ms):
+        if self.daily:
+            return self.whole.locate(ms)
+        i=self.files.current()-1
+        return self.sources[i],ms,self.whole.locate(self.whole.items[i][0]+ms-self.lo)[2]
+
+    def cursor(self,ms):
+        self.ms=ms
+        clip,local,at=self.locate(ms)
+        self.position.configure(text=f'{clock(ms)}   •   {at:%H:%M:%S}')
+        self.source_label.configure(text=clip.path.name+'   •   '+clock(local))
+        x=16+480*(ms-self.lo)/max(1,self.hi-self.lo)
+        self.track.delete('cursor')
+        self.track.create_line(x,2,x,46,fill='white',width=2,tags='cursor')
+        self.track.create_polygon(x-6,1,x+6,1,x,9,fill='white',tags='cursor')
+        return clip,local
+
+    def seek(self,ms):
+        self.pause()
+        self.generation+=1
+        clip,local=self.cursor(min(self.hi-1,max(self.lo,ms)))
+        self.pending=(self.generation,clip,local)
+
+    def pause(self):
+        if self.stream is not None:
+            self.stream.set()
+            self.stream=None
+            self.play.configure(text='Náhľad dňa' if self.daily else 'Prehrať video')
+
+    def toggle(self):
+        if self.stream is not None:
+            self.pause()
+            return
+        if self.hi-self.ms<100:
+            self.ms=self.lo
+        if self.daily:
+            selection=self.whole.cut(self.ms,self.hi)
+        else:
+            clip,_,_=self.locate(self.ms)
+            from dataclasses import replace
+            selection=DayCut(self.ms,self.hi,(replace(clip,start=self.ms),))
+        speed=max(1,(self.hi-self.lo)/600000) if self.speed.get()=='Auto' else int(self.speed.get()[:-1])
+        self.generation+=1
+        self.pending=None
+        self.stream=threading.Event()
+        self.play.configure(text='Pozastaviť')
+        self.status.configure(text=f'Náhľad bez zvuku   •   {speed:.1f}×')
+        threading.Thread(target=self.stream_video,args=(selection,speed,self.stream),daemon=True).start()
+
+    def stream_video(self,selection,speed,stop):
+        import time
+        frames=preview_frames(selection,speed,stop)
+        deadline=time.monotonic()
+        try:
+            for ms,data in frames:
+                if stop.wait(max(0,deadline-time.monotonic())):
+                    return
+                ack=threading.Event()
+                self.results.put(('video',stop,(ms,data,ack)))
+                while not ack.wait(.05):
+                    if stop.is_set():
+                        return
+                deadline=max(deadline+.1,time.monotonic())
+            self.results.put(('ended',stop,'Náhľad skončil.'))
+        except Exception as err:
+            self.results.put(('ended',stop,str(err)))
+        finally:
+            frames.close()
 
     def draw(self,index):
         for entry,ms in zip(self.entries,self.times):
@@ -164,17 +256,23 @@ class Timeline(tk.Toplevel):
         for x,d in [(a,-1),(b,1)]:
             c.create_rectangle(x,8,x+13*d,40,fill='#ffbf26',outline='')
             c.create_line(x+6*d,16,x+6*d,32,fill='#102b40',width=2)
-        self.generation += 1
         ms = self.times[0] if not index else max(self.times[0],self.times[1]-50)
-        self.pending = (self.generation,self.segment(),ms)
+        self.seek(ms)
 
     def press(self,e):
+        if min(abs(e.x-x) for x in self.x)>14:
+            self.drag='cursor'
+            self.move(e)
+            return
         self.drag = int(e.x > sum(self.x)/2)
         self.delta = e.x-self.x[self.drag] if abs(e.x-self.x[self.drag])<=14 else 0
         self.move(e)
 
     def move(self,e):
         if self.drag is None:
+            return
+        if self.drag=='cursor':
+            self.seek(self.lo+round((e.x-16)*(self.hi-self.lo)/480))
             return
         ms = self.lo+round((e.x-self.delta-16)*(self.hi-self.lo)/480)
         if self.drag:
@@ -205,7 +303,8 @@ class Timeline(tk.Toplevel):
         return True
 
     def insert(self,clip):
-        self.listing.insert('end',f'{clock(clip.start)} – {clock(clip.end)}   {clip.path.name}')
+        name=clip.title if isinstance(clip,DayCut) else clip.path.name
+        self.listing.insert('end',f'{clock(clip.start)} – {clock(clip.end)}   {name}')
         self.listing.selection_clear(0,'end')
         self.listing.selection_set('end')
         self.listing.see('end')
@@ -213,7 +312,11 @@ class Timeline(tk.Toplevel):
 
     def details(self,event=None):
         sel=self.listing.curselection()
-        self.info.configure(text=str(self.clips[sel[0]].path) if sel else '')
+        clip=self.clips[sel[0]] if sel else None
+        if isinstance(clip,DayCut):
+            self.info.configure(text=clip.title+' • '+clip.pieces[0].path.name+' → '+clip.pieces[-1].path.name)
+        else:
+            self.info.configure(text=str(clip.path) if clip else '')
 
     def add(self):
         if not self.apply():
@@ -252,6 +355,7 @@ class Timeline(tk.Toplevel):
             if folder.is_relative_to(clip.root):
                 self.status.configure(text='Vyber priečinok mimo zdrojovej karty.')
                 return
+        self.pause()
         self.busy=True
         self.cancel.clear()
         self.exit.configure(text='Zrušiť spracovanie')
@@ -274,7 +378,20 @@ class Timeline(tk.Toplevel):
     def poll(self):
         while not self.results.empty():
             kind,key,result=self.results.get()
-            if kind=='frame':
+            if kind=='video':
+                ms,data,ack=result
+                if key is self.stream:
+                    self.cursor(ms)
+                    self.photo=tk.PhotoImage(data=data,format='PPM')
+                    self.screen.delete('all')
+                    self.screen.create_image(0,0,anchor='nw',image=self.photo)
+                ack.set()
+            elif kind=='ended':
+                if key is self.stream:
+                    self.pause()
+                    self.status.configure(text=result)
+                    self.seek(self.lo)
+            elif kind=='frame':
                 self.loading=False
                 if key!=self.generation:
                     continue
@@ -310,5 +427,6 @@ class Timeline(tk.Toplevel):
         if self.busy:
             self.cancel.set()
             return
+        self.pause()
         self.after_cancel(self.timer)
         self.destroy()

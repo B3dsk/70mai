@@ -28,6 +28,24 @@ class ClipTest(unittest.TestCase):
             self.assertIn(b'Audio:',result.stderr)
             self.assertGreater(result.stdout[2],200)
             clip.check()
+            from dayview import Day, preview_frames
+            from datetime import datetime
+            from dataclasses import replace
+            second=root/'second.mp4'
+            sp.run(BASE+['-loglevel','error','-i',str(path),'-an','-c:v','copy',str(second)],
+                   check=True,**OPTS)
+            day=Day([(datetime(2026,12,15,12),path,0,3),(datetime(2026,12,15,14),second,0,3)],
+                    [replace(clip,start=0,end=3000),Segment(root,'day',second,identity(second,root),0,3000)])
+            self.assertEqual(day.locate(3000)[2].hour,14)
+            selection=day.cut(2400,3600)
+            self.assertEqual([(p.start,p.end) for p in selection.pieces],[(2400,3000),(0,600)])
+            colors=[]
+            for ms,frame in preview_frames(selection,1,threading.Event()):
+                colors.append(frame[-3:])
+            self.assertGreater(colors[0][2],200)
+            self.assertGreater(colors[-1][0],200)
+            merged=selection.render(root,threading.Event())
+            self.assertAlmostEqual(probe(merged),1.2,delta=.1)
             path.unlink()
             with self.assertRaises((ValueError,OSError)):
                 clip.check()
