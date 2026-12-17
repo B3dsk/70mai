@@ -8,6 +8,14 @@ class DesktopTest(unittest.TestCase):
         try:
             app.update()
             self.assertEqual((app.logo.width(), app.logo.height()), (48, 48))
+            from tkinter import ttk
+            self.assertTrue(app.editor.instate(['disabled']))
+            self.assertEqual(app.editor['text'], 'Časová os')
+            self.assertGreater(app.editor.winfo_width(), 130)
+            self.assertGreater(app.editor.winfo_height(), app.browse.winfo_height())
+            style = ttk.Style(app)
+            self.assertEqual(style.lookup(app.editor['style'], 'foreground', ('disabled',)), '#163d50')
+            self.assertIn('časovú os', app.path.get())
             from pathlib import Path
             from datetime import datetime
             app.source=Path.cwd()
@@ -17,6 +25,11 @@ class DesktopTest(unittest.TestCase):
             app.update()
             app.controls()
             self.assertIn('10:00',app.note.get())
+            self.assertTrue(app.editor.instate(['!disabled']))
+            app.enable(True)
+            self.assertTrue(app.editor.instate(['disabled']))
+            app.enable(False)
+            self.assertTrue(app.editor.instate(['!disabled']))
             from types import SimpleNamespace
             from day_delete import identity
             video = Path(__file__).resolve()

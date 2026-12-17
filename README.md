@@ -1,4 +1,4 @@
-# B3D DayDrive • 0.3 DEV
+# B3D DayDrive • 0.3.1 DEV
 
 Bezplatný neoficiálny časozber pre Windows x64, navrhnutý pre 70mai M310 Plus 3K. Videá sa spracúvajú lokálne.
 

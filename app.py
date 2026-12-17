@@ -16,7 +16,7 @@ from timeline import Timeline
 class DayDrive(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('B3D DayDrive   •   70mai   /   0.3 DEV')
+        self.title('B3D DayDrive   •   70mai   /   0.3.1 DEV')
         self.geometry('960x660')
         self.minsize(890,610)
         self.configure(bg='#eef3f6')
@@ -28,7 +28,14 @@ class DayDrive(tk.Tk):
         style.map('Treeview', background=[('selected','#106c70')])
         style.configure('TButton',padding=(12,9))
         style.configure('Go.TButton',background='#006c67',foreground='white')
-        style.map('Go.TButton',background=[('disabled','#80969b'),('active','#075555')])
+        style.map('Go.TButton', background=[('disabled','#dae5e9'),('active','#075555')],
+                  foreground=[('disabled','#405765')])
+        style.configure('Timeline.TButton', font=('Segoe UI',13,'bold'), padding=(24,12),
+                        background='#006c67', foreground='white', anchor='center')
+        style.map('Timeline.TButton',
+                  background=[('disabled','#d4e9ec'),('pressed','#044946'),('active','#075555')],
+                  foreground=[('disabled','#163d50')],
+                  bordercolor=[('disabled','#69949e')])
         self.jobs = queue.Queue()
         self.cancel = threading.Event()
         self.busy = False
@@ -50,7 +57,7 @@ class DayDrive(tk.Tk):
         tk.Label(banner, image=self.logo, bg='#102b40', bd=0, highlightthickness=0).pack(
             side='left', padx=(0, 12))
         tk.Label(banner,text='DayDrive',font=('Segoe UI',22,'bold'),bg='#102b40',fg='white').pack(side='left')
-        tk.Label(banner,text='B3D    /    70mai     •     DEV  0.3',bg='#102b40',fg='#85e5d4').pack(side='right')
+        tk.Label(banner,text='B3D    /    70mai     •     DEV  0.3.1',bg='#102b40',fg='#85e5d4').pack(side='right')
         def line():
             f = tk.Frame(self,bg='#eef3f6')
             f.pack(fill='x',padx=22,pady=9)
@@ -62,10 +69,10 @@ class DayDrive(tk.Tk):
         self.check = tk.Checkbutton(top,text='Pri načítaní karty pridať Event a Parking',variable=self.extra,bg='#eef3f6')
         self.check.pack(side='left',padx=12)
         self.segments = []
-        self.editor = ttk.Button(top, text='Časová os', style='Go.TButton',
+        self.editor = ttk.Button(top, text='Časová os', style='Timeline.TButton', width=12,
                                  command=self.open_timeline, state='disabled')
         self.editor.pack(side='right')
-        self.path = tk.StringVar(value='Vyber kartu, Normal alebo Front. Každý deň sa uloží do vlastného MP4.')
+        self.path = tk.StringVar(value='Pre časovú os načítaj kartu alebo priečinok a vyber jeden deň.')
         tk.Label(self,textvariable=self.path,bg='#eef3f6',fg='#355469',anchor='w').pack(fill='x',padx=24)
         area = line()
         area.pack_configure(expand=True,fill='both')
@@ -180,7 +187,7 @@ class DayDrive(tk.Tk):
             duration=min(seconds,int(self.length.get().split()[0]),600)
             self.note.set(f'Náhľad   •   {round(duration)//60}:{round(duration)%60:02d}   •   {seconds/max(duration,0.001):.1f}×   •   640 × 360')
         else:
-            self.note.set('Na náhľad alebo zmazanie vyber jeden deň.')
+            self.note.set('Pre časovú os a náhľad vyber jeden deň.')
 
     def open_timeline(self):
         keys = self.table.selection()
