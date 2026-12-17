@@ -1,4 +1,4 @@
-# B3D DayDrive • 0.2 DEV
+# B3D DayDrive • 0.3 DEV
 
 Bezplatný neoficiálny časozber pre Windows x64, navrhnutý pre 70mai M310 Plus 3K. Videá sa spracúvajú lokálne.
 
@@ -15,6 +15,12 @@ Spúšťač overuje SHA-256 z GitHub Releases. Novú kópiu označí ako použit
 ### Kontroly pred vydaním
 
 Vetva main publikuje súbory do priebežného vydania daydrive-dev po úspešných testoch Windows. Overujú otvorenie okna, štart z rozbaleného balíka, inštaláciu zo skúšobného ZIP-u, režim offline, odmietnutie neplatného odtlačku, návrat k uloženej verzii a opravu poškodenej kópie. V testoch výpadkov sa nahrádzajú sieťové volania lokálnymi súbormi.
+
+## Časová os
+
+Vyber jeden deň a klikni na **Časová os**. V zozname nad náhľadom vyber zdrojové video. Potiahni ľavú a pravú značku alebo uprav časy od začiatku súboru v tvare HH:MM:SS.mmm. Náhľad ukazuje snímku pri upravovanej hranici.
+
+**Pridať úsek** uloží odkaz na originál a časový rozsah iba do ukončenia aplikácie. Karta musí zostať dostupná. Dvojklik alebo **Prehrať** otvorí dočasný výrez v predvolenom prehrávači. **Export MP4** uloží vybraný úsek aj so zvukom, ak je vo videu, mimo zdrojového priečinka. Hranice videa závisia od snímkovej frekvencie. **Odobrať** odstráni len položku zo zoznamu.
 
 ## Náhľad a možné kolízie
 

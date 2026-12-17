@@ -17,6 +17,26 @@ class DesktopTest(unittest.TestCase):
             app.update()
             app.controls()
             self.assertIn('10:00',app.note.get())
+            from types import SimpleNamespace
+            from day_delete import identity
+            video = Path(__file__).resolve()
+            app.days['2026-12-15'] = [(datetime(2026,12,15),video,0,60)]
+            app.records[video] = identity(video,app.source)
+            with patch('timeline.Timeline.load'):
+                editor = app.open_timeline()
+                editor.press(SimpleNamespace(x=136))
+                editor.release(SimpleNamespace(x=136))
+                editor.press(SimpleNamespace(x=376))
+                editor.release(SimpleNamespace(x=376))
+                editor.add()
+                self.assertEqual(len(app.segments),1)
+                self.assertEqual((app.segments[0].start,app.segments[0].end),(15000,45000))
+                editor.close()
+                editor = app.open_timeline()
+                self.assertEqual(editor.listing.size(),1)
+                editor.remove()
+                self.assertEqual(app.segments,[])
+                editor.close()
             self.assertEqual(str(app.delete['state']),'normal')
             app.exported.add((app.source,'2026-12-15'))
             app.controls()

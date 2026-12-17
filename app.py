@@ -10,12 +10,13 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 from datetime import datetime, timedelta
 from drive import scan, export
+from timeline import Timeline
 
 
 class DayDrive(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('B3D DayDrive   •   70mai   /   0.2 DEV')
+        self.title('B3D DayDrive   •   70mai   /   0.3 DEV')
         self.geometry('960x660')
         self.minsize(890,610)
         self.configure(bg='#eef3f6')
@@ -49,7 +50,7 @@ class DayDrive(tk.Tk):
         tk.Label(banner, image=self.logo, bg='#102b40', bd=0, highlightthickness=0).pack(
             side='left', padx=(0, 12))
         tk.Label(banner,text='DayDrive',font=('Segoe UI',22,'bold'),bg='#102b40',fg='white').pack(side='left')
-        tk.Label(banner,text='B3D    /    70mai     •     DEV  0.2',bg='#102b40',fg='#85e5d4').pack(side='right')
+        tk.Label(banner,text='B3D    /    70mai     •     DEV  0.3',bg='#102b40',fg='#85e5d4').pack(side='right')
         def line():
             f = tk.Frame(self,bg='#eef3f6')
             f.pack(fill='x',padx=22,pady=9)
@@ -60,6 +61,10 @@ class DayDrive(tk.Tk):
         self.extra = tk.BooleanVar()
         self.check = tk.Checkbutton(top,text='Pri načítaní karty pridať Event a Parking',variable=self.extra,bg='#eef3f6')
         self.check.pack(side='left',padx=12)
+        self.segments = []
+        self.editor = ttk.Button(top, text='Časová os', style='Go.TButton',
+                                 command=self.open_timeline, state='disabled')
+        self.editor.pack(side='right')
         self.path = tk.StringVar(value='Vyber kartu, Normal alebo Front. Každý deň sa uloží do vlastného MP4.')
         tk.Label(self,textvariable=self.path,bg='#eef3f6',fg='#355469',anchor='w').pack(fill='x',padx=24)
         area = line()
@@ -165,6 +170,7 @@ class DayDrive(tk.Tk):
         day=keys[0] if len(keys)==1 and keys[0] in self.days else None
         enabled=bool(day and not self.busy)
         self.go.configure(state='normal' if keys and not self.busy else 'disabled')
+        self.editor.configure(state='normal' if enabled else 'disabled')
         self.preview.configure(state='normal' if enabled else 'disabled')
         self.find.configure(state='normal' if enabled else 'disabled')
         self.hide.configure(state='normal' if enabled else 'disabled')
@@ -175,6 +181,11 @@ class DayDrive(tk.Tk):
             self.note.set(f'Náhľad   •   {round(duration)//60}:{round(duration)%60:02d}   •   {seconds/max(duration,0.001):.1f}×   •   640 × 360')
         else:
             self.note.set('Na náhľad alebo zmazanie vyber jeden deň.')
+
+    def open_timeline(self):
+        keys = self.table.selection()
+        if not self.busy and len(keys) == 1 and keys[0] in self.days:
+            return Timeline(self, keys[0])
 
     def preview_day(self):
         if self.busy or len(self.table.selection())!=1:
